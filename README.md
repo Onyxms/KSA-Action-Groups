@@ -6,12 +6,12 @@ Number keys that work the parts you choose, and an abort key, for Kitten Space A
 | --- | --- |
 | 1 to 9 and 0 | Work the parts in that group, in flight |
 | Backspace | Abort, in flight |
-| Ctrl+G | Open or close the Action Groups window |
+| Ctrl+G | Open or close the Action Groups page |
 
-- Open the window with Ctrl+G or Mods > Action Groups, in the vehicle editor or in flight. Tick what each key should do. Point at a row to see the part light up on your vehicle.
+- In the vehicle editor, click ACTION GROUPS in the staging list on the right. Ctrl+G or Mods > QoLity opens it too, also in flight, if you want to change something after launch. Tick what each key should do. Point at a row to see the part light up on your vehicle.
 - Groups can switch engines, thrusters and lights on and off, deploy and retract solar panels and landing legs, decouple, open parachutes and cut them.
 - An engine that a group switches on starts burning once the ignition is on (Z), the same as with staging. Abort turns the ignition on by itself.
-- Ctrl also lowers the throttle in this game, so Ctrl+G in flight takes it down a little. Mods > Action Groups does not.
+- Ctrl also lowers the throttle in this game, so Ctrl+G in flight takes it down a little. Opening it from the Mods menu does not.
 - Parts placed in symmetry share one row.
 - Groups are saved with your vehicles and your games, and stay through undo, launching and quickloading.
 - A key with nothing in its group does nothing.
@@ -26,6 +26,10 @@ Abort flips each engine by itself: engines that run are stopped, and engines tha
 3. the engine of the escape tower, but not its decoupler.
 
 Do not forget the main engines, or your own rocket will chase the capsule.
+
+## The QoLity menu
+
+This is one of the seven QoLity mods (QoL is for quality of life). They share one menu, **Mods > QoLity**, with a page for each one you have. Every mod works on its own too: the menu then shows only that one.
 
 ## Install
 

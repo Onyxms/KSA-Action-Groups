@@ -4,6 +4,7 @@ using Brutal.GlfwApi;
 using Brutal.Numerics;
 using HarmonyLib;
 using KSA;
+using QoLity;
 using RenderCore.Input;
 using StarMap.API;
 
@@ -37,7 +38,9 @@ public partial class Mod
             PatchUndo(harmony);
             harmony.Patch(Method(typeof(InputEvents), "ApplyInputEvents"), prefix: Hook(nameof(EveryFrame)));
             harmony.Patch(Method(typeof(Program), "DispatchKeyEvent"), prefix: Hook(nameof(BeforeKey)));
-            _ready = true;
+            harmony.Patch(Method(typeof(SequenceList), "DrawSequenceContent"), prefix: Hook(nameof(StagingButton)));
+            harmony.Patch(AccessTools.PropertyGetter(typeof(SequenceList), "LastDrawnStackHeight") ?? throw new MissingMethodException("SequenceList.LastDrawnStackHeight"), postfix: Hook(nameof(RoomForButton)));
+            QoLityMenu.Add(6, PageName, DrawPage);
             Log("ready");
         }
         catch (Exception e) { Log($"could not start, the game may have changed: {e.Message}"); }
@@ -53,7 +56,7 @@ public partial class Mod
         var press = keyEvent.Action == GlfwKeyAction.Press;
         if (keyEvent.Key == GlfwKey.G && mods == GlfwModifier.Control)
         {
-            if (press) _open = !_open;
+            if (press) QoLityMenu.Toggle(PageName);
             __result = true;
             return false;
         }

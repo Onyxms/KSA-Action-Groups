@@ -1,39 +1,60 @@
 using Brutal.ImGuiApi;
 using Brutal.Numerics;
 using KSA;
+using QoLity;
 using StarMap.API;
 
 namespace ActionGroups;
 
-// The window to choose what each key does: a row for everything a part can do, a column for every group
+// The page in the QoLity menu to choose what each key does: a row for everything a part can do, a column for every group
 public partial class Mod
 {
-    private static bool _open, _ready;
+    private const string PageName = "Action Groups";
+
     private static readonly List<Part> _lit = new();
 
-    private static void MenuClicked() => _open = !_open;
+    private static int _drawnAt;               // the frame the page was last seen in
 
     [StarMapAfterGui]
     public void OnAfterGui(double dt)
     {
+        QoLityMenu.Draw();
+        if (_lit.Count > 0 && ImGui.GetFrameCount() - _drawnAt > 1) Unlight();
+    }
+
+    private static void Unlight()
+    {
         foreach (var part in _lit) part.HighlightedForPerformance = false;
         _lit.Clear();
-        if (!_open || !_ready) return;
+    }
+
+    private static void DrawPage()
+    {
+        _drawnAt = ImGui.GetFrameCount();
+        Unlight();
+        QoLityMenu.Header("WHAT EACH KEY DOES");
         var tree = Program.Editor is { } editor ? editor.EditingSpace.Parts : Program.ControlledVehicle?.Parts;
-        var scale = ImGuiHelper.InterfaceScale;
-        var screen = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(screen.Pos + (screen.Size - new float2(780, 420) * scale) / 2, ImGuiCond.FirstUseEver);
-        if (!ConsoleStyle.BeginWindow("ActionGroups", "ACTION GROUPS", "MOD", ref _open, new float2(780, 420) * scale)) return;
-        ConsoleStyle.BeginBody();
-        if (tree == null) ImGui.TextDisabled("Build or fly a vehicle first"u8);
-        else DrawTable(tree, scale);
-        ConsoleStyle.EndBody();
-        ConsoleStyle.EndWindow();
+        if (tree == null) QoLityMenu.Note("Build or fly a vehicle first.");
+        else DrawTable(tree, ImGuiHelper.InterfaceScale);
+    }
+
+    // The button in the vehicle editor, between AUTO GROUPS and the stages. In flight the game draws the same list, there it stays away.
+    private static void StagingButton(in StagingDrawContext context)
+    {
+        if (context.IsFlight || Program.Editor == null) return;
+        if (ConsoleWidgets.Button("ACTION GROUPS", new float2(ConsoleStyle.ContentAvailWidth(), ConsoleWidgets.ButtonHeight))) QoLityMenu.Toggle(PageName);
+        ConsoleWidgets.ItemTooltip("Choose what the number keys and the abort key do [Ctrl+G]");
+    }
+
+    // A short list stands at the bottom of its panel: this way the game leaves a row free above it for the button
+    private static void RoomForButton(ref float __result)
+    {
+        if (Program.Editor != null) __result += ConsoleWidgets.ButtonHeight + ImGui.GetStyle().ItemSpacing.Y;
     }
 
     private static void DrawTable(PartTree tree, float scale)
     {
-        ImGui.TextWrapped("Tick what each key should do. In flight, press the number, or Backspace to abort."u8);
+        QoLityMenu.Note("Tick what each key should do. Backspace is the abort key.");
         const ImGuiTableFlags flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersV;
         if (!ImGui.BeginTable("groups"u8, GroupCount + 1, flags)) return;
         ImGui.TableSetupScrollFreeze(0, 1);
@@ -61,7 +82,12 @@ public partial class Mod
         ImGui.PushID(row);
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
-        ImGui.Selectable($"{NameOf(part)}{(twins.Count > 1 ? $" x{twins.Count}" : "")}: {Describe(kind)}", false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowOverlap);
+        var name = $"{NameOf(part)}{(twins.Count > 1 ? $" x{twins.Count}" : "")}: {Describe(kind)}";
+        var tight = ImGui.CalcTextSize(name).X > ImGui.GetContentRegionAvail().X;
+        ImGui.PushStyleVar(ImGuiStyleVar.SelectableTextAlign, new float2(0, 0.5f));
+        ImGui.Selectable(name, false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowOverlap, new float2(0, ImGui.GetFrameHeight()));
+        ImGui.PopStyleVar();
+        if (tight) ConsoleWidgets.ItemTooltip(name);
         if (ImGui.IsItemHovered())
             foreach (var twin in twins)
             {
@@ -74,10 +100,29 @@ public partial class Mod
             ImGui.TableNextColumn();
             var on = (bits >> group & 1) != 0;
             ImGui.PushID(group);
-            if (ImGui.Checkbox("##on"u8, ref on)) Assign(tree, twins, kind, group, on);
+            if (Tick(ref on)) Assign(tree, twins, kind, group, on);
             ImGui.PopID();
         }
         ImGui.PopID();
+    }
+
+    // A square box like the game's: dark while it is off, light grey while it is on
+    private static bool Tick(ref bool on)
+    {
+        var size = ImGui.GetFrameHeight();
+        var room = ImGui.GetContentRegionAvail().X;
+        var at = ImGui.GetCursorScreenPos() + new float2(MathF.Max(0, (room - size) / 2), 0);
+        ImGui.SetCursorScreenPos(at);
+        var clicked = ImGui.InvisibleButton("##on"u8, new float2(size, size));
+        if (clicked) on = !on;
+        var draw = ImGui.GetWindowDrawList();
+        var gap = MathF.Round(size * 0.18f);
+        var min = at + new float2(gap, gap);
+        var max = at + new float2(size - gap, size - gap);
+        var round = ConsoleStyle.FrameRoundingPx / 2;
+        draw.AddRectFilled(min, max, on ? ConsoleStyle.ActiveToolU32 : ConsoleStyle.InsetU32, round);
+        draw.AddRect(min, max, ImGui.IsItemHovered() ? ConsoleStyle.TextPrimaryU32 : ConsoleStyle.FrameU32, round);
+        return clicked;
     }
 
     // Some parts have no name of their own, only an id such as CoreLandingA_Prefab_MediumLandingLegA: "Medium Landing Leg A"
