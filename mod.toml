@@ -1,0 +1,7 @@
+id = "ActionGroups"
+name = "Action Groups"
+version = "0.1.0"
+author = "Onyx"
+
+[StarMap]
+EntryAssembly = "ActionGroups"
